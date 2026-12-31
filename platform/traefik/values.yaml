@@ -36,6 +36,10 @@ ingressClass:
 
 # LoadBalancer pide a Azure una IP pública. Abre los puertos 80 y 443.
 service:
+  annotations:
+    # Nombre gratuito de Azure para esa IP:
+    # http://aks-multizone-orders.chilecentral.cloudapp.azure.com
+    service.beta.kubernetes.io/azure-dns-label-name: aks-multizone-orders
   spec:
     type: LoadBalancer
     externalTrafficPolicy: Local # Conserva la IP real de cada visitante
