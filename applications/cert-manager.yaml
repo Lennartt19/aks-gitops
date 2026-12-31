@@ -29,6 +29,15 @@ spec:
     server: https://kubernetes.default.svc
     namespace: cert-manager
 
+  # AKS añade aquí una regla para proteger sus componentes internos.
+  # Se respeta, en lugar de marcarla como una diferencia con Git.
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      name: cert-manager-webhook
+      jsonPointers:
+        - /webhooks/0/namespaceSelector
+
   syncPolicy:
     automated:
       prune: true # Borra del clúster lo que se quite de Git
@@ -36,3 +45,4 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
