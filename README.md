@@ -2,66 +2,106 @@
 
 Configuración de lo que se ejecuta dentro del clúster de Kubernetes. Argo CD lee este repositorio y mantiene el clúster igual que lo que hay en `main`.
 
-La infraestructura (clúster, red, identidad) y la instalación de Argo CD están en [azure-aks-multizone](https://github.com/Lennartt19/azure-aks-multizone).
+El clúster y la instalación de Argo CD están en [azure-aks-multizone](https://github.com/Lennartt19/azure-aks-multizone).
+
+**Aplicación publicada:** <https://aks-multizone-orders.chilecentral.cloudapp.azure.com> (solo mientras el clúster está encendido)
+
+## Cómo funciona
+
+![Cómo despliega Argo CD el contenido de este repositorio](docs/gitops-flow.svg)
+
+1. Se sube un cambio a `main`.
+2. Argo CD lo detecta en unos minutos y lo aplica en el clúster.
+3. Si alguien cambia algo a mano en el clúster, Argo CD lo devuelve a lo que dice Git.
+
+![Aplicaciones desplegadas en Argo CD](docs/argocd.png)
+
+## Qué se despliega
+
+| Componente | Para qué sirve | Namespace |
+|---|---|---|
+| <img src="docs/logos/traefik.svg" alt="" width="24"> Traefik | Recibe el tráfico de Internet y lo reparte entre las aplicaciones | `traefik` |
+| <img src="docs/logos/cert-manager.svg" alt="" width="24"> cert-manager | Pide y renueva los certificados HTTPS gratuitos de Let's Encrypt | `cert-manager` |
+| <img src="docs/logos/prometheus.svg" alt="" width="24"> <img src="docs/logos/grafana.svg" alt="" width="24"> Prometheus y Grafana | Métricas, alertas y paneles | `monitoring` |
+| <img src="docs/logos/loki.svg" alt="" width="24"> Loki | Guarda los logs y los eventos de Kubernetes | `monitoring` |
+| <img src="docs/logos/alloy.svg" alt="" width="24"> Alloy | Recoge esos logs y eventos, y los envía a Loki | `monitoring` |
+| <img src="docs/logos/node.svg" alt="" width="24"> <img src="docs/logos/postgres.svg" alt="" width="24"> Orders | Aplicación de ejemplo: frontend, backend y PostgreSQL | `orders` |
+
+La versión de cada chart está en su archivo de `applications/`.
 
 ## Estructura
 
 | Ruta | Contenido |
 |---|---|
-| `apps/` | YAML de cada aplicación propia |
 | `applications/` | Un archivo por componente: qué instala Argo CD y con qué versión |
-| `platform/` | Configuración (`values.yaml`) de cada componente |
+| `platform/` | Configuración (`values.yaml`) de cada chart y recursos adicionales |
+| `apps/` | YAML de cada aplicación propia |
+| `docs/` | Guías, diagramas y capturas |
+| `.github/` | Validación automática y avisos de versiones nuevas |
 
-## Componentes
+## Desplegar
 
-| Componente | Para qué sirve |
-|---|---|
-| Traefik | Ingress Controller: recibe el tráfico de Internet y lo reparte entre las aplicaciones |
-| cert-manager | Pide y renueva los certificados HTTPS gratuitos de Let's Encrypt |
-| Prometheus y Grafana | Métricas, alertas y paneles |
-| Loki y Alloy | Logs de los pods y eventos de Kubernetes: Alloy los recoge y Loki los guarda |
-| Orders | Panel de pedidos: frontend, backend y PostgreSQL |
+1. Crea el clúster.
+2. Crea las contraseñas. No están en Git, porque este repositorio es público:
 
-## Cómo hacer un cambio
+   | Secret | Namespace | Lo usan |
+   |---|---|---|
+   | `database-credentials` | `orders` | Backend y PostgreSQL |
+   | `grafana-admin` | `monitoring` | Grafana |
 
-1. Edita el archivo y abre un pull request. GitHub Actions comprueba que sea válido.
-2. Fusiónalo en `main`. Argo CD lo aplica en unos minutos.
+3. Instala Argo CD, que despliega todo lo demás.
 
-Para volver atrás, revierte el commit con `git revert`.
+Los comandos de cada paso están en la [guía de despliegue](https://github.com/Lennartt19/azure-aks-multizone#despliegue).
 
-Para añadir un componente, crea `applications/<nombre>.yaml` y `platform/<nombre>/values.yaml`.
+## La aplicación Orders
 
-## Contraseña de Orders
+Muestra pedidos de ejemplo e indica qué pod y qué nodo respondieron a cada petición.
 
-No está en Git. Se crea a mano, una vez por clúster, antes de desplegar:
+![Recorrido de una petición hasta la aplicación](docs/request-flow.svg)
 
-```bash
-kubectl apply -f apps/orders/namespace.yaml
-kubectl create secret generic database-credentials -n orders \
-  --from-literal=DB_PASSWORD="$(openssl rand -hex 16)"
-```
+![Panel de pedidos](docs/orders.png)
+
+| Parte | Pods | Imagen | Recibe |
+|---|---|---|---|
+| <img src="docs/logos/nginx.svg" alt="" width="24"> Frontend | 2 | `lennartt19/orders-frontend` | Todo, salvo `/api` |
+| <img src="docs/logos/node.svg" alt="" width="24"> Backend | 3 | `lennartt19/orders-backend` | Lo que empieza por `/api` |
+| <img src="docs/logos/postgres.svg" alt="" width="24"> PostgreSQL | 1 | `postgres` | Solo las consultas del backend |
+
+- **Un solo punto de entrada:** los Service son `ClusterIP`, así que desde Internet solo se llega a través de Traefik.
+- **Variables:** las que no son secretas están en `apps/orders/configmap.yaml`.
+- **Datos:** se guardan dentro del pod de PostgreSQL. Si se recrea el pod, se pierden.
 
 ## Monitoreo
 
-Antes de desplegarlo, crea la contraseña de Grafana, una vez por clúster:
+Grafana reúne las métricas, los logs y los eventos de toda la plataforma. Cómo abrirlo, qué muestra cada panel y cómo investigar un problema: [guía de monitoreo](docs/monitoring.md).
 
-```bash
-kubectl create namespace monitoring
-kubectl create secret generic grafana-admin -n monitoring \
-  --from-literal=admin-user=admin \
-  --from-literal=admin-password="$(openssl rand -hex 16)"
-```
+![Panel de Grafana con el tráfico y los pods](docs/grafana-traffic.png)
 
-Grafana no está expuesto a Internet. Para abrirlo en <http://localhost:3000>, con el usuario `admin`:
+*Las IP de los visitantes son ejemplos: se han sustituido en la captura.*
 
-```bash
-kubectl get secret grafana-admin -n monitoring -o jsonpath='{.data.admin-password}' | base64 -d
-kubectl port-forward service/monitoring-grafana -n monitoring 3000:80
-```
+## Cómo hacer un cambio
 
-Hay dos paneles propios: **Plataforma AKS - Resumen**, con el estado general, y **Tráfico y pods - Detalle**, con el origen, la ruta, la respuesta y el pod de cada petición, además de los recursos de cada pod. Las métricas y los logs se guardan 2 días como máximo y se pierden si se recrean sus pods, porque no usan discos.
+1. Edita el archivo y abre un pull request. GitHub Actions comprueba que la configuración de los charts sea válida.
+2. Fusiónalo en `main`. Argo CD lo aplica en unos minutos.
+
+| Quiero | Qué hago |
+|---|---|
+| Publicar otra versión de la aplicación | Cambiar la etiqueta de `image` en `apps/orders/backend.yaml` o `frontend.yaml` |
+| Cambiar la cantidad de pods | Cambiar `replicas` en el mismo archivo. PostgreSQL debe quedarse en 1 |
+| Actualizar un chart | Cambiar su versión (`targetRevision`) en `applications/` |
+| Añadir un componente | Crear `applications/<nombre>.yaml` y `platform/<nombre>/values.yaml` |
+| Volver atrás | Revertir el commit con `git revert` |
+
+## Usar otra cuenta u otro nombre
+
+- **Repositorio:** cambia `https://github.com/Lennartt19/aks-gitops.git` en `applications/` y en `kubernetes/argocd/root-application.yaml` del repositorio de infraestructura.
+- **Dirección web:** cambia `aks-multizone-orders` en `platform/traefik/values.yaml` y en `apps/orders/ingress.yaml`. Debe ser único en la región de Azure.
 
 ## Normas
 
 - Los cambios se hacen aquí, no con `kubectl` ni `helm`: Argo CD deshace los cambios manuales.
 - No subas contraseñas ni tokens. Este repositorio es público.
+
+¿Algo no funciona? Consulta la [guía de problemas](docs/troubleshooting.md).
+
+*Los logotipos pertenecen a sus respectivos propietarios.*
