@@ -1,0 +1,32 @@
+# Configuración de cert-manager: pide los certificados HTTPS y los renueva solo.
+# Solo aparece lo que cambia respecto a los valores por defecto del chart.
+
+# Instala los tipos propios de cert-manager (Certificate, ClusterIssuer...).
+crds:
+  enabled: true
+
+# Controlador principal.
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# Comprueba que los recursos de cert-manager estén bien escritos.
+webhook:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+# Da a Kubernetes los certificados internos del webhook.
+cainjector:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi

@@ -1,4 +1,4 @@
-name: GitOps - Validar configuración de Traefik
+name: GitOps - Validar Traefik y cert-manager
 
 # Solo revisa la configuración. Quien despliega es Argo CD, desde el clúster:
 # este repositorio no necesita credenciales de Azure ni de Kubernetes.
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validar chart y valores de Traefik
+    name: Validar charts y valores
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -35,3 +35,12 @@ jobs:
             --version "$VERSION" \
             --namespace traefik \
             --values platform/traefik/values.yaml
+
+      - name: Generar los manifiestos de cert-manager
+        run: |
+          VERSION=$(yq '.spec.sources[0].targetRevision' applications/cert-manager.yaml)
+          helm template cert-manager cert-manager \
+            --repo https://charts.jetstack.io \
+            --version "$VERSION" \
+            --namespace cert-manager \
+            --values platform/cert-manager/values.yaml

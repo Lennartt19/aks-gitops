@@ -17,6 +17,7 @@ La infraestructura (clúster, red, identidad) y la instalación de Argo CD está
 | Componente | Para qué sirve |
 |---|---|
 | Traefik | Ingress Controller: recibe el tráfico de Internet y lo reparte entre las aplicaciones |
+| cert-manager | Pide y renueva los certificados HTTPS gratuitos de Let's Encrypt |
 | Orders | Panel de pedidos: frontend, backend y PostgreSQL |
 
 ## Cómo hacer un cambio

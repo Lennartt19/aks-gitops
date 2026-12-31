@@ -1,16 +1,23 @@
 # Reglas para Traefik: a qué Service va cada petición que llega de Internet.
-# Sin dominio: responde en la IP pública de Traefik.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: orders
   namespace: orders
+  annotations:
+    # cert-manager ve esta línea y pide el certificado a Let's Encrypt.
+    cert-manager.io/cluster-issuer: letsencrypt-staging
 spec:
   ingressClassName: traefik
+  tls:
+    - hosts:
+        - aks-multizone-orders.chilecentral.cloudapp.azure.com
+      secretName: orders-tls # Aquí guarda cert-manager el certificado
   rules:
-    - http:
+    - host: aks-multizone-orders.chilecentral.cloudapp.azure.com
+      http:
         paths:
-          # http://IP/api/... → backend
+          # /api/... → backend
           - path: /api
             pathType: Prefix
             backend:
