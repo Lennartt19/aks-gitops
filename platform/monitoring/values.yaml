@@ -18,6 +18,9 @@ kubeProxy:
 # igualmente en Grafana y Prometheus.
 alertmanager:
   enabled: false
+defaultRules:
+  disabled:
+    PrometheusNotConnectedToAlertmanagers: true # Avisaría de que falta Alertmanager
 
 # Prometheus: recoge las métricas y las guarda.
 prometheus:
@@ -95,6 +98,6 @@ grafana:
   resources:
     requests:
       cpu: 50m
-      memory: 192Mi
+      memory: 256Mi
     limits:
-      memory: 512Mi
+      memory: 768Mi
