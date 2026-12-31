@@ -6,7 +6,7 @@ metadata:
   namespace: orders
   annotations:
     # cert-manager ve esta línea y pide el certificado a Let's Encrypt.
-    cert-manager.io/cluster-issuer: letsencrypt-staging
+    cert-manager.io/cluster-issuer: letsencrypt-production
 spec:
   ingressClassName: traefik
   tls:

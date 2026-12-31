@@ -44,6 +44,16 @@ service:
     type: LoadBalancer
     externalTrafficPolicy: Local # Conserva la IP real de cada visitante
 
+# Envía a HTTPS a quien entre por HTTP.
+ports:
+  web:
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+
 # Registra cada petición recibida. Más adelante, Loki podrá recoger estos logs.
 accessLog:
   enabled: true
