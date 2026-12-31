@@ -55,7 +55,7 @@ Los comandos de cada paso están en la [guía de despliegue](https://github.com/
 
 ## La aplicación Orders
 
-Muestra pedidos de ejemplo e indica qué pod y qué nodo respondieron a cada petición.
+Muestra pedidos de ejemplo e indica qué pod y qué nodo respondieron a cada petición. El código fuente está en [orders-app](https://github.com/Lennartt19/orders-app).
 
 ![Recorrido de una petición hasta la aplicación](docs/request-flow.svg)
 
