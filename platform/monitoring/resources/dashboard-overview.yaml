@@ -158,7 +158,7 @@ data:
         },
         {
           "id": 4,
-          "title": "Reinicios (última hora)",
+          "title": "Reinicios (1 h)",
           "description": "",
           "type": "stat",
           "datasource": {
@@ -219,7 +219,7 @@ data:
         },
         {
           "id": 5,
-          "title": "Apps sincronizadas con Git",
+          "title": "Apps al día con Git",
           "description": "Aplicaciones de Argo CD en estado Synced y Healthy",
           "type": "stat",
           "datasource": {
@@ -277,7 +277,7 @@ data:
         },
         {
           "id": 6,
-          "title": "Caducidad del certificado",
+          "title": "Certificado válido",
           "description": "Se renueva solo antes de caducar",
           "type": "stat",
           "datasource": {
