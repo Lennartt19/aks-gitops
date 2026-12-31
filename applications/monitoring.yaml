@@ -1,0 +1,38 @@
+# Instala Prometheus (métricas) y Grafana (paneles).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  finalizers:
+    # Si se borra este archivo, Argo CD lo borra también del clúster.
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  sources:
+    # 1. El chart oficial, con la versión fija.
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 97.3.1
+      helm:
+        valueFiles:
+          - $values/platform/monitoring/values.yaml
+
+    # 2. Este repositorio: values.yaml ($values), los PodMonitor y el panel.
+    - repoURL: https://github.com/Lennartt19/aks-gitops.git
+      targetRevision: main
+      ref: values
+      path: platform/monitoring/resources
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+
+  syncPolicy:
+    automated:
+      prune: true # Borra del clúster lo que se quite de Git
+      selfHeal: true # Deshace los cambios hechos a mano
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

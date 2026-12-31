@@ -1,0 +1,100 @@
+# Prometheus (métricas) y Grafana (paneles).
+# Solo aparece lo que cambia respecto a los valores por defecto del chart.
+
+# Nombre corto para los Service: prometheus-prometheus, prometheus-operator...
+fullnameOverride: prometheus
+
+# Azure administra estos componentes y no permite medirlos.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+# Envío de avisos por correo o Slack: desactivado de momento. Las alertas se ven
+# igualmente en Grafana y Prometheus.
+alertmanager:
+  enabled: false
+
+# Prometheus: recoge las métricas y las guarda.
+prometheus:
+  prometheusSpec:
+    retention: 2d # Sin disco de Azure: los datos se borran con el pod
+    retentionSize: 2GB
+    storageSpec:
+      emptyDir:
+        sizeLimit: 3Gi
+    # Lee todos los PodMonitor y ServiceMonitor del clúster, no solo los del chart.
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+
+# Crea y configura Prometheus a partir de los YAML.
+prometheusOperator:
+  admissionWebhooks:
+    enabled: false # Comprobación opcional que no hace falta aquí
+  tls:
+    enabled: false
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+# Estado de los objetos de Kubernetes: pods, réplicas, reinicios...
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      memory: 192Mi
+
+# CPU, memoria y disco de cada nodo.
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 24Mi
+    limits:
+      memory: 96Mi
+
+# Grafana: los paneles. Sin acceso desde Internet.
+grafana:
+  admin:
+    existingSecret: grafana-admin # La contraseña no está en Git
+    userKey: admin-user
+    passwordKey: admin-password
+  defaultDashboardsTimezone: browser
+  testFramework:
+    enabled: false
+  sidecar:
+    datasources:
+      alertmanager:
+        enabled: false
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki:3100
+  grafana.ini:
+    analytics:
+      reporting_enabled: false
+      check_for_updates: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      memory: 512Mi

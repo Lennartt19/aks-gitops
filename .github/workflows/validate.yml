@@ -1,4 +1,4 @@
-name: GitOps - Validar Traefik y cert-manager
+name: GitOps - Validar configuración de la plataforma
 
 # Solo revisa la configuración. Quien despliega es Argo CD, desde el clúster:
 # este repositorio no necesita credenciales de Azure ni de Kubernetes.
@@ -26,21 +26,20 @@ jobs:
         with:
           version: v4.3.3
 
-      # Usa la misma versión del chart que Argo CD. Falla si values.yaml tiene errores.
-      - name: Generar los manifiestos de Traefik
+      # Usa los mismos charts y versiones que Argo CD. Falla si algún values.yaml
+      # tiene errores.
+      - name: Generar los manifiestos de cada chart
         run: |
-          VERSION=$(yq '.spec.sources[0].targetRevision' applications/traefik.yaml)
-          helm template traefik traefik \
-            --repo https://traefik.github.io/charts \
-            --version "$VERSION" \
-            --namespace traefik \
-            --values platform/traefik/values.yaml
+          for application in applications/*.yaml; do
+            chart=$(yq '.spec.sources[0].chart // ""' "$application")
+            [ -n "$chart" ] || continue # No es un chart de Helm
 
-      - name: Generar los manifiestos de cert-manager
-        run: |
-          VERSION=$(yq '.spec.sources[0].targetRevision' applications/cert-manager.yaml)
-          helm template cert-manager cert-manager \
-            --repo https://charts.jetstack.io \
-            --version "$VERSION" \
-            --namespace cert-manager \
-            --values platform/cert-manager/values.yaml
+            name=$(yq '.metadata.name' "$application")
+            echo "::group::$name"
+            helm template "$name" "$chart" \
+              --repo "$(yq '.spec.sources[0].repoURL' "$application")" \
+              --version "$(yq '.spec.sources[0].targetRevision' "$application")" \
+              --namespace "$(yq '.spec.destination.namespace' "$application")" \
+              --values "platform/$name/values.yaml"
+            echo "::endgroup::"
+          done

@@ -1,0 +1,37 @@
+# Instala Alloy, que recoge los logs y los envía a Loki.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alloy
+  namespace: argocd
+  finalizers:
+    # Si se borra este archivo, Argo CD lo borra también del clúster.
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  sources:
+    # 1. El chart oficial, con la versión fija.
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: alloy
+      targetRevision: 1.17.0
+      helm:
+        valueFiles:
+          - $values/platform/alloy/values.yaml
+
+    # 2. Este repositorio: values.yaml ($values).
+    - repoURL: https://github.com/Lennartt19/aks-gitops.git
+      targetRevision: main
+      ref: values
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+
+  syncPolicy:
+    automated:
+      prune: true # Borra del clúster lo que se quite de Git
+      selfHeal: true # Deshace los cambios hechos a mano
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
