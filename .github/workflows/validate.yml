@@ -1,4 +1,4 @@
-name: Validar
+name: GitOps - Validar configuración de Traefik
 
 # Solo revisa la configuración. Quien despliega es Argo CD, desde el clúster:
 # este repositorio no necesita credenciales de Azure ni de Kubernetes.
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   validate:
-    name: Generar los manifiestos
+    name: Validar chart y valores de Traefik
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -27,7 +27,7 @@ jobs:
           version: v4.3.3
 
       # Usa la misma versión del chart que Argo CD. Falla si values.yaml tiene errores.
-      - name: Traefik
+      - name: Generar los manifiestos de Traefik
         run: |
           VERSION=$(yq '.spec.sources[0].targetRevision' applications/traefik.yaml)
           helm template traefik traefik \
