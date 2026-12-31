@@ -8,6 +8,7 @@ La infraestructura (clúster, red, identidad) y la instalación de Argo CD está
 
 | Ruta | Contenido |
 |---|---|
+| `apps/` | YAML de cada aplicación propia |
 | `applications/` | Un archivo por componente: qué instala Argo CD y con qué versión |
 | `platform/` | Configuración (`values.yaml`) de cada componente |
 
@@ -16,6 +17,7 @@ La infraestructura (clúster, red, identidad) y la instalación de Argo CD está
 | Componente | Para qué sirve |
 |---|---|
 | Traefik | Ingress Controller: recibe el tráfico de Internet y lo reparte entre las aplicaciones |
+| Orders | Panel de pedidos: frontend, backend y PostgreSQL |
 
 ## Cómo hacer un cambio
 
@@ -25,6 +27,16 @@ La infraestructura (clúster, red, identidad) y la instalación de Argo CD está
 Para volver atrás, revierte el commit con `git revert`.
 
 Para añadir un componente, crea `applications/<nombre>.yaml` y `platform/<nombre>/values.yaml`.
+
+## Contraseña de Orders
+
+No está en Git. Se crea a mano, una vez por clúster, antes de desplegar:
+
+```bash
+kubectl apply -f apps/orders/namespace.yaml
+kubectl create secret generic database-credentials -n orders \
+  --from-literal=DB_PASSWORD="$(openssl rand -hex 16)"
+```
 
 ## Normas
 

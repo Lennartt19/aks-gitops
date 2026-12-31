@@ -1,0 +1,82 @@
+# Dirección interna de la base de datos: solo se llega desde dentro del clúster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: database
+  namespace: orders
+spec:
+  type: ClusterIP
+  selector:
+    app: database
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: database
+  namespace: orders
+spec:
+  replicas: 1 # No aumentar: serían bases de datos distintas, sin sincronizar
+  strategy:
+    type: Recreate # Detiene el pod antiguo antes de crear el nuevo
+  selector:
+    matchLabels:
+      app: database
+  template:
+    metadata:
+      labels:
+        app: database
+    spec:
+      automountServiceAccountToken: false # No necesita hablar con Kubernetes
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70 # Usuario postgres de la imagen
+        runAsGroup: 70
+        fsGroup: 70 # Le permite escribir en la carpeta de datos
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: postgres:18.7-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-config
+                  key: DB_NAME
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-config
+                  key: DB_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: database-credentials
+                  key: DB_PASSWORD
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+      # Carpeta temporal del propio pod, sin disco de Azure.
+      # Sobrevive si se reinicia el contenedor, pero se borra con el pod.
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 1Gi

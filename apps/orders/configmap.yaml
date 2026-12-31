@@ -1,0 +1,23 @@
+# Variables que no son secretas. La contraseña va aparte, en un Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: orders
+data:
+  APP_ENV: aks
+  DB_HOST: database # Nombre del Service de la base de datos
+  DB_PORT: "5432"
+  DB_NAME: orders
+  DB_USER: orders
+  SEED_ORDERS: "200"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: orders
+data:
+  APP_ENV: aks
+  APP_TITLE: Panel de pedidos
+  BACKEND_URL: http://backend:8080 # Nombre del Service del backend
