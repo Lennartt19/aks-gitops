@@ -1,0 +1,37 @@
+name: Validar
+
+# Solo revisa la configuración. Quien despliega es Argo CD, desde el clúster:
+# este repositorio no necesita credenciales de Azure ni de Kubernetes.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Generar los manifiestos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+
+      # Usa la misma versión del chart que Argo CD. Falla si values.yaml tiene errores.
+      - name: Traefik
+        run: |
+          VERSION=$(yq '.spec.sources[0].targetRevision' applications/traefik.yaml)
+          helm template traefik traefik \
+            --repo https://traefik.github.io/charts \
+            --version "$VERSION" \
+            --namespace traefik \
+            --values platform/traefik/values.yaml

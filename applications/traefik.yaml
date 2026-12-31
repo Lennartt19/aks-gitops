@@ -1,0 +1,38 @@
+# Una "Application" le dice a Argo CD qué instalar, desde dónde y en qué sitio.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+  finalizers:
+    # Si se borra este archivo, Argo CD borra también Traefik del clúster.
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  sources:
+    # 1. El chart oficial de Traefik, con la versión fija.
+    - repoURL: https://traefik.github.io/charts
+      chart: traefik
+      targetRevision: 43.4.0
+      helm:
+        valueFiles:
+          - $values/platform/traefik/values.yaml
+
+    # 2. Este repositorio, de donde sale values.yaml ($values apunta aquí).
+    - repoURL: https://github.com/Lennartt19/aks-gitops.git
+      targetRevision: main
+      ref: values
+
+  # Dónde se instala: en este mismo clúster.
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik
+
+  syncPolicy:
+    automated:
+      prune: true # Borra del clúster lo que se quite de Git
+      selfHeal: true # Deshace los cambios hechos a mano
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true # Necesario para definiciones grandes, como las de Traefik

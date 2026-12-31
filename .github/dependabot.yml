@@ -1,0 +1,7 @@
+# Dependabot abre un pull request cuando hay versiones nuevas de las acciones.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
