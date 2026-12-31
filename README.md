@@ -59,7 +59,7 @@ kubectl get secret grafana-admin -n monitoring -o jsonpath='{.data.admin-passwor
 kubectl port-forward service/monitoring-grafana -n monitoring 3000:80
 ```
 
-Empieza por el panel **Plataforma AKS - Resumen**. Las métricas y los logs se guardan 2 días como máximo y se pierden si se recrean sus pods, porque no usan discos.
+Hay dos paneles propios: **Plataforma AKS - Resumen**, con el estado general, y **Tráfico y pods - Detalle**, con el origen, la ruta, la respuesta y el pod de cada petición, además de los recursos de cada pod. Las métricas y los logs se guardan 2 días como máximo y se pierden si se recrean sus pods, porque no usan discos.
 
 ## Normas
 
